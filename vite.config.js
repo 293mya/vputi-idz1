@@ -6,6 +6,9 @@ export default defineConfig({
   // development keeps the application at the origin root.
   base: process.env.GITHUB_ACTIONS ? '/vputi-idz1/' : '/',
   plugins: [react()],
+  test: {
+    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
+  },
   build: {
     rollupOptions: {
       output: {

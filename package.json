@@ -8,8 +8,9 @@
     "build": "vite build && node scripts/prepare-pages.mjs",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "smoke": "node scripts/smoke.mjs",
-    "check": "npm run test && npm run build && npm run smoke"
+    "check": "npm run test && npm run build && npm run smoke && npm run test:e2e"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -25,6 +26,7 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@vitejs/plugin-react": "^5.1.1",
     "fake-indexeddb": "^6.2.4",
     "vite": "^7.2.2",
