@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('демовход, распознавание билета и сохранение поездки после обновления', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
 
   await page.getByLabel('Почта').fill('demo@vputi.test')
   await page.getByLabel('Пароль').fill('Vputi2026!')
