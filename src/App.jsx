@@ -3,7 +3,8 @@ import { AlertDialog, Button, DropdownMenu, IconButton, RadioCards, TextField } 
 import { MobileDatePicker, MobileTimePicker } from '@mui/x-date-pickers'
 import dayjs from 'dayjs'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { clearAuth, loadAuth, loadTrips, removeTrip, saveAuth, saveTrip } from './storage.js'
+import { clearAuth, loadAuth, loadTrips, removeTrip, replaceTrips, saveAuth, saveTrip } from './storage.js'
+import { createBackup, MAX_BACKUP_SIZE, parseBackup } from './backup.js'
 import { scanTicketPdf } from './ticketScanner.js'
 import { searchGlobalPlaces } from './placeSearch.js'
 import { findRailStops } from './routeStops.js'
@@ -288,7 +289,7 @@ function RoutePoint({ time, date, city, place, address, isLast = false }) {
   )
 }
 
-function TripsPage({ trips, onDeleteTrip, onLogout }) {
+function TripsPage({ trips, onDeleteTrip, onBackupExport, onBackupFile, onBackupRestore, backupState, onLogout }) {
   const navigate = useNavigate()
   const [tripToDelete, setTripToDelete] = useState(null)
   const [pastOpen, setPastOpen] = useState(false)
@@ -414,6 +415,21 @@ function TripsPage({ trips, onDeleteTrip, onLogout }) {
         </Button>
       </header>
       <p className="demo-session-note">Демовход работает только в этом браузере и не защищает локальные данные.</p>
+      <section className="backup-tools" aria-labelledby="backup-title">
+        <div>
+          <h2 id="backup-title">Резервная копия</h2>
+          <p>Скачайте поездки и PDF на устройство или восстановите их в этом браузере. Файл не отправляется на сервер.</p>
+        </div>
+        <div className="backup-actions">
+          <Button type="button" color="gray" variant="soft" onClick={onBackupExport}>Скачать копию</Button>
+          <label className="backup-import-button">
+            Выбрать копию
+            <input aria-label="Выбрать резервную копию" type="file" accept="application/json,.json" onChange={onBackupFile} />
+          </label>
+        </div>
+        {backupState.message && <p className={`backup-status ${backupState.error ? 'backup-status-error' : ''}`} role={backupState.error ? 'alert' : 'status'}>{backupState.message}</p>}
+        {backupState.pendingTrips && <div className="backup-restore"><span>В файле: {backupState.pendingTrips.length} {backupState.pendingTrips.length === 1 ? 'поездка' : 'поездок'}. Текущий список будет заменён.</span><Button type="button" onClick={onBackupRestore}>Восстановить</Button></div>}
+      </section>
       <section className="trip-tools" aria-label="Поиск и фильтры">
         <div className="trip-tools-heading">
           <span>Найти маршрут</span>
@@ -1247,6 +1263,7 @@ function TripsApp({ onLogout }) {
   const [storageError, setStorageError] = useState('')
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState(null)
+  const [backupState, setBackupState] = useState({ message: '', error: false, pendingTrips: null })
   const tripsRef = useRef(trips)
 
   useEffect(() => {
@@ -1335,6 +1352,55 @@ function TripsApp({ onLogout }) {
     })
   }
 
+  function hydrateTrips(storedTrips) {
+    return storedTrips.map((trip) => ({ ...trip, ticketUrl: URL.createObjectURL(trip.ticketBlob) }))
+  }
+
+  async function exportBackup() {
+    try {
+      const content = await createBackup(trips)
+      const file = new Blob([content], { type: 'application/json' })
+      const url = URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `vputi-backup-${new Date().toISOString().slice(0, 10)}.json`
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      setBackupState({ message: 'Резервная копия сохранена на устройстве.', error: false, pendingTrips: null })
+    } catch (error) {
+      setBackupState({ message: error.message || 'Не удалось создать резервную копию.', error: true, pendingTrips: null })
+    }
+  }
+
+  async function selectBackupFile(event) {
+    const [file] = event.target.files
+    event.target.value = ''
+    if (!file) return
+    if (file.size > MAX_BACKUP_SIZE) {
+      setBackupState({ message: 'Резервная копия превышает 50 МБ.', error: true, pendingTrips: null })
+      return
+    }
+    try {
+      const importedTrips = parseBackup(await file.text())
+      setBackupState({ message: 'Файл проверен. Подтвердите восстановление.', error: false, pendingTrips: importedTrips })
+    } catch (error) {
+      setBackupState({ message: error.message || 'Не удалось прочитать резервную копию.', error: true, pendingTrips: null })
+    }
+  }
+
+  async function restoreBackup() {
+    const importedTrips = backupState.pendingTrips
+    if (!importedTrips) return
+    try {
+      await replaceTrips(importedTrips)
+      trips.forEach((trip) => URL.revokeObjectURL(trip.ticketUrl))
+      setTrips(hydrateTrips(importedTrips))
+      setBackupState({ message: 'Поездки и PDF восстановлены из резервной копии.', error: false, pendingTrips: null })
+    } catch {
+      setBackupState({ message: 'Не удалось восстановить поездки в IndexedDB.', error: true, pendingTrips: null })
+    }
+  }
+
   if (isLoading) {
     return <main className="app-loading" aria-live="polite">Открываем ваши поездки…</main>
   }
@@ -1343,7 +1409,7 @@ function TripsApp({ onLogout }) {
     <div className="app-shell">
       {storageError && <div className="storage-error" role="alert">{storageError}</div>}
       <Routes>
-        <Route path="/" element={<TripsPage trips={trips} onDeleteTrip={deleteTrip} onLogout={onLogout} />} />
+        <Route path="/" element={<TripsPage trips={trips} onDeleteTrip={deleteTrip} onBackupExport={exportBackup} onBackupFile={selectBackupFile} onBackupRestore={restoreBackup} backupState={backupState} onLogout={onLogout} />} />
         <Route path="/add" element={<TripFormPage onSave={addTrip} onUnsavedChange={setUnsavedChanges} onRequestNavigation={requestNavigation} />} />
         <Route path="/edit/:tripId" element={<EditTripPage trips={trips} onUpdateTrip={updateTrip} onUnsavedChange={setUnsavedChanges} onRequestNavigation={requestNavigation} />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -96,6 +96,16 @@ export function removeTrip(tripId) {
   return runTransaction(TRIPS_STORE, 'readwrite', (store) => store.delete(tripId))
 }
 
+export function replaceTrips(trips) {
+  return runTransaction(TRIPS_STORE, 'readwrite', (store) => {
+    store.clear()
+    trips.forEach((trip) => {
+      const { ticketUrl: _temporaryUrl, ...storedTrip } = trip
+      store.put(storedTrip)
+    })
+  })
+}
+
 export async function loadAuth() {
   const storedValue = await runTransaction(SETTINGS_STORE, 'readonly', (store) => store.get(AUTH_KEY))
   return storedValue === true || storedValue?.value === true
