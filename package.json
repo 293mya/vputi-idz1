@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4173 --strictPort",
-    "build": "vite build",
+    "build": "vite build && node scripts/prepare-pages.mjs",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "check": "npm run test && npm run build && npm run smoke"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
