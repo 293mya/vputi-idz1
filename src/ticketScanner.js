@@ -25,6 +25,10 @@ const AIRPORTS = {
   CRL: { city: 'Брюссель', place: 'Аэропорт Шарлеруа, CRL', address: 'Rue des Fusillés, Charleroi' },
   MAD: { city: 'Мадрид', place: 'Аэропорт Барахас, MAD', address: 'Avenida de la Hispanidad' },
   AMS: { city: 'Амстердам', place: 'Аэропорт Схипхол, AMS', address: 'Evert van de Beekstraat 202' },
+  JFK: { city: 'Нью-Йорк', place: 'Аэропорт имени Джона Кеннеди, JFK', address: 'Queens, New York' },
+  NRT: { city: 'Токио', place: 'Аэропорт Нарита, NRT', address: 'Narita, Chiba' },
+  SYD: { city: 'Сидней', place: 'Аэропорт Кингсфорд-Смит, SYD', address: 'Mascot, New South Wales' },
+  DXB: { city: 'Дубай', place: 'Международный аэропорт Дубай, DXB', address: 'Dubai, UAE' },
 }
 
 function toIsoDate(day, monthName, year) {

@@ -28,4 +28,18 @@ describe('распознавание текстового PDF', () => {
       hasUsefulData: false,
     })
   })
+
+  it('распознаёт аэропорты из обезличенных тестовых билетов', () => {
+    const result = parseTicketText('JFK LHR 14 января 2027 ВЫЛЕТ 21:40 ПРИБЫТИЕ 09:45 РЕЙС NS 104')
+
+    expect(result.fields).toMatchObject({
+      transport: 'plane',
+      originCity: 'Нью-Йорк',
+      destinationCity: 'Лондон',
+      date: '2027-01-14',
+      time: '21:40',
+      arrivalTime: '09:45',
+      travelNumber: 'NS104',
+    })
+  })
 })

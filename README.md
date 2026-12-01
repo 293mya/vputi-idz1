@@ -83,4 +83,11 @@ GitHub Actions автоматически запускает аудит producti
 - `QA.md` — технические и ручные проверки;
 - `design/DESIGN_CODE.md` — правила реализации интерфейса.
 
-Тестовый PDF без личных данных находится в `output/pdf/demo-travel-ticket.pdf`.
+В `output/pdf/` лежат обезличенные тестовые PDF без личных данных:
+
+- `demo-travel-ticket.pdf` — исходный билет Барселона — Лондон для E2E;
+- `demo-ticket-northstar-jfk-lhr.pdf` — Northstar Air, Нью-Йорк — Лондон, 14 января 2027;
+- `demo-ticket-sakura-nrt-syd.pdf` — Sakura Pacific, Токио — Сидней, 22 февраля 2027;
+- `demo-ticket-desert-dxb-bcn.pdf` — Desert Wings, Дубай — Барселона, 3 марта 2027.
+
+Три новых макета имеют разные цветовые стили и текстовые слои для проверки распознавания. При необходимости они воспроизводятся скриптом `scripts/generate-demo-tickets.py`; для него локально требуется пакет ReportLab.
