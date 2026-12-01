@@ -17,10 +17,14 @@ test('демовход, распознавание билета и сохран�
 
   await page.getByRole('button', { name: 'Добавить поездку', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Мои поездки' })).toBeVisible()
+  const pastTrips = page.getByRole('button', { name: /Прошедшие/ })
+  if (await pastTrips.isVisible()) await pastTrips.click()
   const route = page.getByRole('heading', { name: 'Барселона — Лондон' })
   await expect(route).toBeVisible()
 
   await page.reload()
+  await expect(page.getByText('Все поездки: 1 поездка')).toBeVisible()
+  if (await pastTrips.isVisible()) await pastTrips.click()
   await expect(route).toBeVisible()
 })
 
