@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getTripMapRoute } from '../src/mapUtils.js'
+import { getRoutePath, getTransportMapStyle, getTripMapRoute } from '../src/mapUtils.js'
 
 describe('данные для карты маршрутов', () => {
   it('использует сохранённые координаты места без приближения', () => {
@@ -25,5 +25,24 @@ describe('данные для карты маршрутов', () => {
 
   it('не создаёт линию, когда нельзя определить обе точки', () => {
     expect(getTripMapRoute({ originCity: 'Неизвестно', destinationCity: 'Лондон' })).toBeNull()
+  })
+
+  it('строит плавную траекторию и сохраняет её начальную и конечную точки', () => {
+    const route = getTripMapRoute({ originCity: 'Барселона', destinationCity: 'Лондон', transport: 'train' })
+    const path = getRoutePath(route)
+
+    expect(path).toHaveLength(29)
+    expect(path[0]).toEqual(route.origin.coordinates)
+    expect(path.at(-1)).toEqual(route.destination.coordinates)
+    expect(path[14]).not.toEqual([
+      (route.origin.coordinates[0] + route.destination.coordinates[0]) / 2,
+      (route.origin.coordinates[1] + route.destination.coordinates[1]) / 2,
+    ])
+  })
+
+  it('использует разные стили для самолёта, поезда и автобуса', () => {
+    expect(getTransportMapStyle('plane').color).not.toBe(getTransportMapStyle('train').color)
+    expect(getTransportMapStyle('train').dashArray).toBe('2 9')
+    expect(getTransportMapStyle('bus').dashArray).toBe('10 9')
   })
 })

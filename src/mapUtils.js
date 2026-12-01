@@ -47,3 +47,40 @@ export function getTripMapRoute(trip) {
     isApproximate: origin.approximate || destination.approximate,
   }
 }
+
+const TRANSPORT_STYLES = {
+  plane: { color: '#5aa9ff', dashArray: undefined, weight: 3.5, label: 'Воздушный маршрут' },
+  train: { color: '#c7a5ff', dashArray: '2 9', weight: 4, label: 'Железнодорожный маршрут' },
+  bus: { color: '#ffb86b', dashArray: '10 9', weight: 3.5, label: 'Автобусный маршрут' },
+}
+
+export function getTransportMapStyle(transport) {
+  return TRANSPORT_STYLES[transport] ?? TRANSPORT_STYLES.plane
+}
+
+export function getRoutePath(route) {
+  const [startLatitude, startLongitude] = route.origin.coordinates
+  const [endLatitude, endLongitude] = route.destination.coordinates
+  const latitudeDelta = endLatitude - startLatitude
+  const longitudeDelta = endLongitude - startLongitude
+  const distance = Math.hypot(latitudeDelta, longitudeDelta)
+  if (!distance) return [route.origin.coordinates, route.destination.coordinates]
+
+  const transport = route.trip.transport
+  const curveAmount = transport === 'plane' ? Math.min(12, distance * 0.14) : Math.min(3.5, distance * 0.055)
+  const normalLatitude = -longitudeDelta / distance
+  const normalLongitude = latitudeDelta / distance
+  const direction = startLongitude <= endLongitude ? 1 : -1
+  const segments = transport === 'plane' ? 36 : 28
+
+  return Array.from({ length: segments + 1 }, (_, index) => {
+    if (index === 0) return route.origin.coordinates
+    if (index === segments) return route.destination.coordinates
+    const progress = index / segments
+    const bend = Math.sin(Math.PI * progress) * curveAmount * direction
+    return [
+      startLatitude + latitudeDelta * progress + normalLatitude * bend,
+      startLongitude + longitudeDelta * progress + normalLongitude * bend,
+    ]
+  })
+}
