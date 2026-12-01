@@ -345,7 +345,7 @@ function MapPage({ trips, onRequestNavigation }) {
         <>
           <section className="map-frame" aria-label="Интерактивная карта маршрутов" data-testid="route-map">
             <MapContainer center={[48, 14]} zoom={4} scrollWheelZoom preferCanvas zoomAnimation markerZoomAnimation fadeAnimation>
-              <TileLayer attribution='&copy; OpenStreetMap contributors &copy; CARTO' url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" />
+              <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
               <MapViewport route={selectedRoute} />
               {routes.map((route) => {
                 const isSelected = route.trip.id === selectedRoute.trip.id
