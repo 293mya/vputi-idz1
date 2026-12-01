@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertDialog, Button, DropdownMenu, IconButton, RadioCards, TextField } from '@radix-ui/themes'
 import { MobileDatePicker, MobileTimePicker } from '@mui/x-date-pickers'
 import dayjs from 'dayjs'
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { clearAuth, loadAuth, loadTrips, removeTrip, replaceTrips, saveAuth, saveTrip } from './storage.js'
 import { createBackup, MAX_BACKUP_SIZE, parseBackup } from './backup.js'
@@ -12,7 +10,9 @@ import { searchGlobalPlaces } from './placeSearch.js'
 import { findRailStops } from './routeStops.js'
 import { findNearestTripId, formatDuration, formatStopsCount, getArrivalValidationError, groupTrips, isTripPast, splitTripsByStatus } from './tripUtils.js'
 import { DEMO_EMAIL, DEMO_PASSWORD, validateDemoCredentials } from './demoAuth.js'
-import { getRoutePath, getTransportMapStyle, getTripMapRoute } from './mapUtils.js'
+import { getTripMapRoute } from './mapUtils.js'
+
+const TripGlobe = lazy(() => import('./TripGlobe.jsx'))
 
 const TRANSPORTS = {
   train: { label: 'Поезд', icon: 'train' },
@@ -293,26 +293,11 @@ function RoutePoint({ time, date, city, place, address, isLast = false }) {
   )
 }
 
-function MapViewport({ route }) {
-  const map = useMap()
-  const origin = route.origin.coordinates
-  const destination = route.destination.coordinates
-
-  useEffect(() => {
-    if (origin[0] === destination[0] && origin[1] === destination[1]) {
-      map.flyTo(origin, 8, { animate: true, duration: 0.9 })
-      return
-    }
-    map.flyToBounds([origin, destination], { animate: true, duration: 1.15, easeLinearity: 0.25, padding: [42, 42], maxZoom: 8 })
-  }, [map, origin, destination])
-
-  return null
-}
-
 function MapPage({ trips, onRequestNavigation }) {
   const navigate = useNavigate()
   const routes = useMemo(() => trips.map(getTripMapRoute).filter(Boolean), [trips])
   const [selectedId, setSelectedId] = useState(null)
+  const [hoveredRoute, setHoveredRoute] = useState(null)
   const selectedRoute = routes.find(({ trip }) => trip.id === selectedId) ?? routes[0]
 
   useEffect(() => {
@@ -332,7 +317,7 @@ function MapPage({ trips, onRequestNavigation }) {
     <main className="page map-page">
       <header className="page-header compact-header">
         <h1>Карта</h1>
-        <p className="page-intro">Нажмите на маршрут или выберите его ниже, чтобы увидеть детали поездки.</p>
+        <p className="page-intro">Крутите земной шар и масштабируйте его. Нажмите на дугу или точку, чтобы выбрать маршрут.</p>
       </header>
       {routes.length === 0 ? (
         <section className="map-empty-state">
@@ -343,29 +328,11 @@ function MapPage({ trips, onRequestNavigation }) {
         </section>
       ) : (
         <>
-          <section className="map-frame" aria-label="Интерактивная карта маршрутов" data-testid="route-map">
-            <MapContainer center={[48, 14]} zoom={4} scrollWheelZoom preferCanvas zoomAnimation markerZoomAnimation fadeAnimation>
-              <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-              <MapViewport route={selectedRoute} />
-              {routes.map((route) => {
-                const isSelected = route.trip.id === selectedRoute.trip.id
-                const line = getRoutePath(route)
-                const style = getTransportMapStyle(route.trip.transport)
-                const title = `${route.trip.originCity} — ${route.trip.destinationCity}`
-                return (
-                  <Polyline key={route.trip.id} positions={line} pathOptions={{ color: style.color, dashArray: style.dashArray, lineCap: 'round', lineJoin: 'round', weight: isSelected ? style.weight + 1.5 : style.weight, opacity: isSelected ? 1 : 0.58 }} eventHandlers={{ click: () => selectRoute(route) }}>
-                    <Tooltip className="map-route-tooltip" sticky>{title}<br />{formatScheduleDate(route.trip.date)} · {route.trip.time || 'Время не указано'}{formatDuration(route.trip) ? ` · ${formatDuration(route.trip)}` : ''}</Tooltip>
-                  </Polyline>
-                )
-              })}
-              {routes.flatMap((route) => {
-                const style = getTransportMapStyle(route.trip.transport)
-                return [
-                  <CircleMarker key={`${route.trip.id}-origin`} center={route.origin.coordinates} radius={route.trip.id === selectedRoute.trip.id ? 7 : 5} pathOptions={{ color: '#08131f', fillColor: style.color, fillOpacity: 1, weight: 2 }} eventHandlers={{ click: () => selectRoute(route) }}><Tooltip>{route.trip.originCity}</Tooltip></CircleMarker>,
-                  <CircleMarker key={`${route.trip.id}-destination`} center={route.destination.coordinates} radius={route.trip.id === selectedRoute.trip.id ? 7 : 5} pathOptions={{ color: '#08131f', fillColor: style.color, fillOpacity: 1, weight: 2 }} eventHandlers={{ click: () => selectRoute(route) }}><Tooltip>{route.trip.destinationCity}</Tooltip></CircleMarker>,
-                ]
-              })}
-            </MapContainer>
+          <section className="map-frame" aria-label="Интерактивный земной шар маршрутов" data-testid="route-map">
+            <Suspense fallback={<p className="globe-loading">Загружаем земной шар…</p>}>
+              <TripGlobe routes={routes} selectedId={selectedRoute.trip.id} onSelect={selectRoute} onHover={setHoveredRoute} />
+            </Suspense>
+            {hoveredRoute && <p className="globe-route-hint">{hoveredRoute.trip.originCity} — {hoveredRoute.trip.destinationCity} · {formatScheduleDate(hoveredRoute.trip.date)}</p>}
           </section>
           <section className="map-route-panel" aria-live="polite">
             <div className="map-route-selector" aria-label="Маршруты на карте">

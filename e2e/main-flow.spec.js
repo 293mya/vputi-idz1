@@ -30,6 +30,7 @@ test('демовход, распознавание билета и сохран�
   await page.getByRole('button', { name: 'Карта', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Карта' })).toBeVisible()
   await expect(page.getByTestId('route-map')).toBeVisible()
+  await expect(page.getByTestId('route-globe')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Барселона — Лондон' })).toBeVisible()
 })
 
