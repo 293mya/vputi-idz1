@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { clearAuth, loadAuth, loadTrips, removeTrip, saveAuth, saveTrip } from '../src/storage.js'
+import { clearAuth, loadAuth, loadTrips, removeTrip, replaceTrips, saveAuth, saveTrip } from '../src/storage.js'
 
 function deleteDatabase() {
   return new Promise((resolve, reject) => {
@@ -90,6 +90,19 @@ describe('хранилище поездок', () => {
 
     await removeTrip('trip-2')
     expect(await loadTrips()).toEqual([])
+  })
+
+  it('заменяет список поездок при восстановлении резервной копии', async () => {
+    await saveTrip({ id: 'old-trip', ticketBlob: new Blob(['old']) })
+    await replaceTrips([
+      { id: 'restored-trip', ticketBlob: new Blob(['restored']), ticketUrl: 'blob:temporary-url' },
+    ])
+
+    const trips = await loadTrips()
+    expect(trips).toHaveLength(1)
+    expect(trips[0].id).toBe('restored-trip')
+    expect(trips[0].ticketUrl).toBeUndefined()
+    expect(await trips[0].ticketBlob.text()).toBe('restored')
   })
 })
 
