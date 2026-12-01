@@ -15,6 +15,7 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
           if (id.includes('@mui') || id.includes('@emotion') || id.includes('dayjs')) return 'mui'
+          if (id.includes('leaflet') || id.includes('@react-leaflet')) return 'map'
           return undefined
         },
       },

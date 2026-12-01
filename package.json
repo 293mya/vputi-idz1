@@ -20,10 +20,11 @@
     "@mui/x-date-pickers": "^9.17.0",
     "@radix-ui/themes": "^3.3.0",
     "dayjs": "^1.11.23",
-    "maplibre-gl": "^6.20.0",
+    "leaflet": "^1.9.4",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.9.6",
     "tesseract.js": "^7.0.0"
   },

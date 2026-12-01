@@ -27,6 +27,11 @@ test('демовход, распознавание билета и сохран�
   await expect(page.getByText('Все поездки: 1 поездка')).toBeVisible()
   if (await pastTrips.isVisible()) await pastTrips.click()
   await expect(route).toBeVisible()
+
+  await page.getByRole('button', { name: 'Карта', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Карта' })).toBeVisible()
+  await expect(page.getByTestId('route-map')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Барселона — Лондон' })).toBeVisible()
 })
 
 test('восстанавливает проверенную локальную резервную копию', async ({ page }) => {

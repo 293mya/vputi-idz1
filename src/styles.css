@@ -293,6 +293,44 @@ button, a, input, label { -webkit-tap-highlight-color: transparent; }
 .reset-filters-button:hover { background: rgba(255, 255, 255, 0.8); color: var(--ink); }
 .find-trips-button.rt-Button { min-height: 42px; padding-inline: 16px; cursor: pointer; }
 
+.map-page { padding-bottom: 28px; }
+.map-frame {
+  overflow: hidden;
+  min-height: 390px;
+  border: 1px solid #d7e4f1;
+  border-radius: 28px;
+  background: #eaf2f8;
+  box-shadow: var(--card-shadow);
+}
+.map-frame .leaflet-container { width: 100%; height: 390px; font-family: inherit; }
+.map-frame .leaflet-popup-content { margin: 12px 14px; color: var(--text); font-size: 0.79rem; line-height: 1.45; }
+.map-frame .leaflet-popup-content strong { color: var(--ink); }
+.map-route-panel { display: grid; gap: 14px; margin-top: 18px; }
+.map-route-selector { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 3px; scrollbar-width: thin; }
+.map-route-selector button {
+  flex: 0 0 auto;
+  min-height: 37px;
+  padding: 0 13px;
+  border: 1px solid #d9e3ef;
+  border-radius: 99px;
+  background: #fff;
+  color: #52657c;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 730;
+}
+.map-route-selector button.selected { border-color: #8bc1ff; background: var(--brand-soft); color: #075fca; }
+.map-route-card { display: grid; gap: 8px; padding: 18px; border-radius: 22px; background: #f4f7fa; }
+.map-route-card .transport-chip { justify-self: start; }
+.map-route-card h2 { margin: 0; color: var(--ink); font-size: 1.32rem; letter-spacing: -0.035em; }
+.map-route-card p, .map-route-card small { margin: 0; color: var(--muted); line-height: 1.45; }
+.map-route-card p { font-size: 0.86rem; }
+.map-route-card small { color: #687990; font-size: 0.75rem; }
+.map-route-card .rt-Button { justify-self: start; margin-top: 4px; cursor: pointer; }
+.map-empty-state { display: grid; justify-items: center; gap: 12px; padding: 44px 24px; border-radius: 28px; background: #f4f7fa; color: var(--brand); text-align: center; }
+.map-empty-state h2 { margin: 0; color: var(--ink); font-size: 1.35rem; letter-spacing: -0.03em; }
+.map-empty-state p { max-width: 28rem; margin: 0 0 10px; color: var(--muted); line-height: 1.5; }
+
 .page-header h1 {
   margin: 0;
   color: var(--ink);
@@ -636,40 +674,6 @@ button, a, input, label { -webkit-tap-highlight-color: transparent; }
   border-radius: 99px;
   background: var(--brand);
   content: "";
-}
-
-.trip-map-section {
-  margin: 28px 0 20px;
-  overflow: hidden;
-  border: 1px solid #d8e5f2;
-  border-radius: 24px;
-  background: #f7fbff;
-  box-shadow: 0 14px 38px rgba(30, 68, 111, 0.08);
-}
-
-.trip-map-heading {
-  display: flex;
-  gap: 24px;
-  align-items: end;
-  justify-content: space-between;
-  padding: 23px 24px 18px;
-}
-
-.trip-map-heading h2 { margin: 2px 0 0; color: #162b47; font-size: 1.28rem; }
-.trip-map-heading > p { max-width: 320px; margin: 0; color: #63748b; font-size: 0.78rem; line-height: 1.45; text-align: right; }
-.eyebrow { margin: 0; color: #0877f9; font-size: 0.62rem; font-weight: 850; letter-spacing: 0.12em; }
-.trip-map { height: min(54vw, 440px); min-height: 290px; background: #dfeefd; }
-.trip-map .maplibregl-ctrl-group { overflow: hidden; border: 1px solid #cbdced; border-radius: 12px; box-shadow: 0 8px 22px rgba(19, 54, 91, 0.16); }
-.trip-map .maplibregl-ctrl button { width: 34px; height: 34px; }
-.trip-map .maplibregl-popup-content { max-width: 220px; padding: 11px 13px; border-radius: 12px; color: #18314d; font: 700 0.76rem/1.45 Inter, system-ui, sans-serif; white-space: pre-line; box-shadow: 0 10px 28px rgba(19, 54, 91, 0.2); }
-.map-route-marker { display: grid; width: 30px; height: 30px; place-items: center; border: 3px solid #fff; border-radius: 50%; color: #fff; font: 850 0.76rem/1 Inter, system-ui, sans-serif; box-shadow: 0 4px 12px rgba(9, 53, 103, 0.3); }
-.map-route-marker-a { background: #0c73fe; }
-.map-route-marker-b { background: #1ba774; }
-
-@media (max-width: 600px) {
-  .trip-map-heading { display: block; padding: 19px 18px 15px; }
-  .trip-map-heading > p { max-width: none; margin-top: 9px; text-align: left; }
-  .trip-map { height: 68vw; min-height: 280px; }
 }
 
 .route-marker {
@@ -1227,7 +1231,7 @@ button, a, input, label { -webkit-tap-highlight-color: transparent; }
   display: grid;
   width: min(100%, 680px);
   min-height: 84px;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   margin: 0 auto;
   padding: 8px max(16px, env(safe-area-inset-right)) max(9px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   border-top: 1px solid #dce5ee;
@@ -1272,6 +1276,7 @@ button, a, input, label { -webkit-tap-highlight-color: transparent; }
   .login-card { padding: 30px 22px; border-radius: 24px; }
   .trips-header { align-items: flex-start; }
   .logout-button.rt-Button { margin-top: 3px; padding-inline: 14px; }
+  .map-frame, .map-frame .leaflet-container { min-height: 330px; height: 330px; }
 }
 
 @media (max-width: 390px) {

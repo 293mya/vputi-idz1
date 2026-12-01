@@ -1,7 +1,9 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertDialog, Button, DropdownMenu, IconButton, RadioCards, TextField } from '@radix-ui/themes'
 import { MobileDatePicker, MobileTimePicker } from '@mui/x-date-pickers'
 import dayjs from 'dayjs'
+import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
+import 'leaflet/dist/leaflet.css'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { clearAuth, loadAuth, loadTrips, removeTrip, replaceTrips, saveAuth, saveTrip } from './storage.js'
 import { createBackup, MAX_BACKUP_SIZE, parseBackup } from './backup.js'
@@ -10,8 +12,7 @@ import { searchGlobalPlaces } from './placeSearch.js'
 import { findRailStops } from './routeStops.js'
 import { findNearestTripId, formatDuration, formatStopsCount, getArrivalValidationError, groupTrips, isTripPast, splitTripsByStatus } from './tripUtils.js'
 import { DEMO_EMAIL, DEMO_PASSWORD, validateDemoCredentials } from './demoAuth.js'
-
-const TripMap = lazy(() => import('./TripMap.jsx'))
+import { getTripMapRoute } from './mapUtils.js'
 
 const TRANSPORTS = {
   train: { label: 'Поезд', icon: 'train' },
@@ -262,6 +263,7 @@ function Icon({ name, size = 24 }) {
     lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
     logout: <><path d="M10 5H5v14h5M14 8l4 4-4 4m4-4H9" /></>,
     search: <><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4 4" /></>,
+    map: <><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" /><path d="M9 3v15m6-12v15" /></>,
     close: <path d="m6 6 12 12M18 6 6 18" />,
   }
 
@@ -288,6 +290,92 @@ function RoutePoint({ time, date, city, place, address, isLast = false }) {
         {address && <small>{address}</small>}
       </span>
     </span>
+  )
+}
+
+function MapViewport({ route }) {
+  const map = useMap()
+  const origin = route.origin.coordinates
+  const destination = route.destination.coordinates
+
+  useEffect(() => {
+    if (origin[0] === destination[0] && origin[1] === destination[1]) {
+      map.setView(origin, 8)
+      return
+    }
+    map.fitBounds([origin, destination], { padding: [42, 42], maxZoom: 8 })
+  }, [map, origin, destination])
+
+  return null
+}
+
+function MapPage({ trips, onRequestNavigation }) {
+  const navigate = useNavigate()
+  const routes = useMemo(() => trips.map(getTripMapRoute).filter(Boolean), [trips])
+  const [selectedId, setSelectedId] = useState(null)
+  const selectedRoute = routes.find(({ trip }) => trip.id === selectedId) ?? routes[0]
+
+  useEffect(() => {
+    if (selectedRoute && selectedRoute.trip.id !== selectedId) setSelectedId(selectedRoute.trip.id)
+  }, [selectedId, selectedRoute])
+
+  function selectRoute(route) {
+    setSelectedId(route.trip.id)
+  }
+
+  function editSelectedTrip() {
+    if (!selectedRoute) return
+    onRequestNavigation(() => navigate(`/edit/${selectedRoute.trip.id}`))
+  }
+
+  return (
+    <main className="page map-page">
+      <header className="page-header compact-header">
+        <h1>Карта</h1>
+        <p className="page-intro">Нажмите на маршрут или выберите его ниже, чтобы увидеть детали поездки.</p>
+      </header>
+      {routes.length === 0 ? (
+        <section className="map-empty-state">
+          <Icon name="map" size={34} />
+          <h2>Пока нечего показать на карте</h2>
+          <p>Добавьте поездку и выберите места из подсказок. Для старых записей приложение попробует показать центр известного города.</p>
+          <Button asChild className="primary-button" radius="large"><NavLink to="/add"><Icon name="plus" size={19} />Добавить билет</NavLink></Button>
+        </section>
+      ) : (
+        <>
+          <section className="map-frame" aria-label="Интерактивная карта маршрутов" data-testid="route-map">
+            <MapContainer center={[48, 14]} zoom={4} scrollWheelZoom>
+              <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              <MapViewport route={selectedRoute} />
+              {routes.map((route) => {
+                const isSelected = route.trip.id === selectedRoute.trip.id
+                const line = [route.origin.coordinates, route.destination.coordinates]
+                const title = `${route.trip.originCity} — ${route.trip.destinationCity}`
+                return (
+                  <Polyline key={route.trip.id} positions={line} pathOptions={{ color: isSelected ? '#0877f9' : '#7890ab', weight: isSelected ? 5 : 3, opacity: isSelected ? 0.95 : 0.7 }} eventHandlers={{ click: () => selectRoute(route), mouseover: (event) => event.target.openPopup() }}>
+                    <Popup><strong>{title}</strong><br />{formatScheduleDate(route.trip.date)} · {route.trip.time || 'Время не указано'}{formatDuration(route.trip) ? ` · ${formatDuration(route.trip)}` : ''}</Popup>
+                  </Polyline>
+                )
+              })}
+              <CircleMarker center={selectedRoute.origin.coordinates} radius={8} pathOptions={{ color: '#0877f9', fillColor: '#fff', fillOpacity: 1, weight: 3 }}><Popup>Отправление: {selectedRoute.trip.originPlace || selectedRoute.trip.originCity}</Popup></CircleMarker>
+              <CircleMarker center={selectedRoute.destination.coordinates} radius={8} pathOptions={{ color: '#0d9b68', fillColor: '#fff', fillOpacity: 1, weight: 3 }}><Popup>Прибытие: {selectedRoute.trip.destinationPlace || selectedRoute.trip.destinationCity}</Popup></CircleMarker>
+            </MapContainer>
+          </section>
+          <section className="map-route-panel" aria-live="polite">
+            <div className="map-route-selector" aria-label="Маршруты на карте">
+              {routes.map((route) => <button className={route.trip.id === selectedRoute.trip.id ? 'selected' : ''} key={route.trip.id} type="button" onClick={() => selectRoute(route)}>{route.trip.originCity} — {route.trip.destinationCity}</button>)}
+            </div>
+            <article className="map-route-card">
+              <span className="transport-chip"><Icon name={TRANSPORTS[selectedRoute.trip.transport].icon} size={19} />{TRANSPORTS[selectedRoute.trip.transport].label}</span>
+              <h2>{selectedRoute.trip.originCity} — {selectedRoute.trip.destinationCity}</h2>
+              <p>{formatScheduleDate(selectedRoute.trip.date)} · {selectedRoute.trip.time || 'Время не указано'}{formatDuration(selectedRoute.trip) ? ` · ${formatDuration(selectedRoute.trip)} в пути` : ''}</p>
+              {selectedRoute.isApproximate && <small>Одна или обе точки показаны по центру города.</small>}
+              <Button type="button" onClick={editSelectedTrip}>Открыть поездку</Button>
+            </article>
+          </section>
+        </>
+      )}
+    </main>
   )
 }
 
@@ -483,8 +571,6 @@ function TripsPage({ trips, onDeleteTrip, onBackupExport, onBackupFile, onBackup
           )}
         </div>
       )}
-
-      <Suspense fallback={null}><TripMap trips={filteredTrips} /></Suspense>
 
       <AlertDialog.Root open={Boolean(tripToDelete)} onOpenChange={(open) => !open && setTripToDelete(null)}>
         <AlertDialog.Content className="delete-dialog" maxWidth="420px">
@@ -1257,6 +1343,10 @@ function BottomNavigation({ onRequestNavigation }) {
         <span className="nav-icon" aria-hidden="true"><Icon name="plus" size={25} /></span>
         <span>Добавить</span>
       </button>
+      <button className={`nav-item ${location.pathname === '/map' ? 'active' : ''}`} type="button" onClick={() => guardNavigation('/map')}>
+        <span className="nav-icon" aria-hidden="true"><Icon name="map" /></span>
+        <span>Карта</span>
+      </button>
     </nav>
   )
 }
@@ -1415,6 +1505,7 @@ function TripsApp({ onLogout }) {
       <Routes>
         <Route path="/" element={<TripsPage trips={trips} onDeleteTrip={deleteTrip} onBackupExport={exportBackup} onBackupFile={selectBackupFile} onBackupRestore={restoreBackup} backupState={backupState} onLogout={onLogout} />} />
         <Route path="/add" element={<TripFormPage onSave={addTrip} onUnsavedChange={setUnsavedChanges} onRequestNavigation={requestNavigation} />} />
+        <Route path="/map" element={<MapPage trips={trips} onRequestNavigation={requestNavigation} />} />
         <Route path="/edit/:tripId" element={<EditTripPage trips={trips} onUpdateTrip={updateTrip} onUnsavedChange={setUnsavedChanges} onRequestNavigation={requestNavigation} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
