@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertDialog, Button, DropdownMenu, IconButton, RadioCards, TextField } from '@radix-ui/themes'
 import { MobileDatePicker, MobileTimePicker } from '@mui/x-date-pickers'
 import dayjs from 'dayjs'
@@ -9,6 +9,8 @@ import { searchGlobalPlaces } from './placeSearch.js'
 import { findRailStops } from './routeStops.js'
 import { findNearestTripId, formatDuration, formatStopsCount, getArrivalValidationError, groupTrips, isTripPast, splitTripsByStatus } from './tripUtils.js'
 import { DEMO_EMAIL, DEMO_PASSWORD, validateDemoCredentials } from './demoAuth.js'
+
+const TripMap = lazy(() => import('./TripMap.jsx'))
 
 const TRANSPORTS = {
   train: { label: 'Поезд', icon: 'train' },
@@ -465,6 +467,8 @@ function TripsPage({ trips, onDeleteTrip, onLogout }) {
           )}
         </div>
       )}
+
+      <Suspense fallback={null}><TripMap trips={filteredTrips} /></Suspense>
 
       <AlertDialog.Root open={Boolean(tripToDelete)} onOpenChange={(open) => !open && setTripToDelete(null)}>
         <AlertDialog.Content className="delete-dialog" maxWidth="420px">
