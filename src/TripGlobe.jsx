@@ -3,6 +3,17 @@ import Globe from 'react-globe.gl'
 import { getTransportMapStyle } from './mapUtils.js'
 
 const EARTH_TEXTURE = 'https://unpkg.com/three-globe/example/img/earth-night.jpg'
+const VEHICLE_SYMBOLS = { plane: '✈', train: '🚆', bus: '🚌' }
+
+function midpoint(route) {
+  const [startLatitude, startLongitude] = route.origin.coordinates
+  const [endLatitude, endLongitude] = route.destination.coordinates
+  const longitudeDelta = ((endLongitude - startLongitude + 540) % 360) - 180
+  return {
+    lat: (startLatitude + endLatitude) / 2,
+    lng: ((startLongitude + longitudeDelta / 2 + 540) % 360) - 180,
+  }
+}
 
 function routeFocus(route) {
   return {
@@ -37,6 +48,28 @@ export default function TripGlobe({ routes, selectedId, onSelect, onHover }) {
     return [
       { route, kind: 'Отправление', name: route.trip.originCity, lat: route.origin.coordinates[0], lng: route.origin.coordinates[1], color: style.color },
       { route, kind: 'Прибытие', name: route.trip.destinationCity, lat: route.destination.coordinates[0], lng: route.destination.coordinates[1], color: style.color },
+    ]
+  }), [routes])
+  const routeOverlays = useMemo(() => routes.flatMap((route) => {
+    const style = getTransportMapStyle(route.trip.transport)
+    return [
+      {
+        type: 'vehicle',
+        route,
+        ...midpoint(route),
+        color: style.color,
+        symbol: VEHICLE_SYMBOLS[route.trip.transport] ?? VEHICLE_SYMBOLS.plane,
+        altitude: route.trip.transport === 'plane' ? 0.3 : 0.17,
+        label: `${style.label}: ${route.trip.originCity} — ${route.trip.destinationCity}`,
+      },
+      {
+        type: 'destination',
+        route,
+        lat: route.destination.coordinates[0],
+        lng: route.destination.coordinates[1],
+        altitude: 0.025,
+        label: `Точка прибытия: ${route.trip.destinationCity}`,
+      },
     ]
   }), [routes])
 
@@ -99,6 +132,31 @@ export default function TripGlobe({ routes, selectedId, onSelect, onHover }) {
         pointRadius={(point) => point.route.trip.id === selectedRoute.trip.id ? 0.18 : 0.11}
         pointLabel={(point) => `<b>${point.kind}</b><br/>${point.name}`}
         onPointClick={(point) => onSelect(point.route)}
+        htmlElementsData={routeOverlays}
+        htmlLat="lat"
+        htmlLng="lng"
+        htmlAltitude="altitude"
+        htmlElement={(overlay) => {
+          const element = document.createElement('button')
+          element.type = 'button'
+          element.className = overlay.type === 'destination'
+            ? 'globe-destination-pin'
+            : `globe-vehicle globe-vehicle--${overlay.route.trip.transport}`
+          element.setAttribute('aria-label', overlay.label)
+          element.title = overlay.label
+          if (overlay.type === 'destination') {
+            const pin = document.createElement('span')
+            pin.className = 'globe-destination-pin-shape'
+            element.append(pin)
+          } else {
+            element.style.setProperty('--vehicle-color', overlay.color)
+            element.textContent = overlay.symbol
+          }
+          element.addEventListener('click', () => onSelect(overlay.route))
+          element.addEventListener('mouseenter', () => onHover(overlay.route))
+          element.addEventListener('mouseleave', () => onHover(null))
+          return element
+        }}
       />}
     </div>
   )

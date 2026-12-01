@@ -306,6 +306,45 @@ button, a, input, label { -webkit-tap-highlight-color: transparent; }
 .trip-globe { width: 100%; min-height: 360px; }
 .trip-globe canvas { display: block; cursor: grab; touch-action: none; }
 .trip-globe canvas:active { cursor: grabbing; }
+.globe-vehicle {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--vehicle-color);
+  border-radius: 50%;
+  background: #f8fbff;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--vehicle-color) 25%, transparent), 0 6px 16px rgba(0, 0, 0, 0.38);
+  color: #102033;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.globe-vehicle--plane { transform: rotate(-20deg); }
+.globe-vehicle:hover,
+.globe-vehicle:focus-visible { outline: 0; filter: brightness(1.07); box-shadow: 0 0 0 5px color-mix(in srgb, var(--vehicle-color) 38%, transparent), 0 8px 20px rgba(0, 0, 0, 0.42); }
+.globe-destination-pin {
+  width: 30px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.globe-destination-pin-shape {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 2px auto 0;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: #f25462;
+  box-shadow: 0 4px 13px rgba(83, 10, 19, 0.55);
+  transform: rotate(-45deg);
+}
+.globe-destination-pin:hover .globe-destination-pin-shape,
+.globe-destination-pin:focus-visible .globe-destination-pin-shape { outline: 0; background: #ff3548; box-shadow: 0 0 0 4px rgba(255, 113, 126, 0.4), 0 5px 16px rgba(83, 10, 19, 0.62); }
 .globe-loading { display: grid; min-height: 390px; place-items: center; margin: 0; color: #b9c7d5; }
 .globe-route-hint { position: absolute; right: 16px; bottom: 14px; left: 16px; margin: 0; padding: 10px 12px; border: 1px solid rgba(122, 165, 207, 0.38); border-radius: 12px; background: rgba(8, 19, 31, 0.84); color: #edf6ff; font-size: 0.78rem; font-weight: 700; backdrop-filter: blur(8px); }
 .map-route-panel { display: grid; gap: 14px; margin-top: 18px; }
