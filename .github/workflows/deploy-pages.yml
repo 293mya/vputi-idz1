@@ -39,6 +39,9 @@ jobs:
         run: npm test
       - name: Build production bundle
         run: npm run build
+        env:
+          # Public browser token, injected only while generating the Pages bundle.
+          VITE_MAPTILER_API_KEY: ${{ secrets.VITE_MAPTILER_API_KEY }}
       - name: Run production smoke test
         run: npm run smoke
       - name: Run end-to-end test
