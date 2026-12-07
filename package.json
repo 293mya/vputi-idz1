@@ -16,6 +16,7 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@maptiler/sdk": "^5.0.0",
     "@mui/material": "^9.5.0",
     "@mui/x-date-pickers": "^9.17.0",
     "@radix-ui/themes": "^3.3.0",

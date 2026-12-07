@@ -13,6 +13,7 @@ import { DEMO_EMAIL, DEMO_PASSWORD, validateDemoCredentials } from './demoAuth.j
 import { getTripMapRoute } from './mapUtils.js'
 
 const TripGlobe = lazy(() => import('./TripGlobe.jsx'))
+const MapTilerGlobe = lazy(() => import('./MapTilerGlobe.jsx'))
 
 const TRANSPORTS = {
   train: { label: 'Поезд', icon: 'train' },
@@ -317,7 +318,7 @@ function MapPage({ trips, onRequestNavigation }) {
     <main className="page map-page">
       <header className="page-header compact-header">
         <h1>Карта</h1>
-        <p className="page-intro">Крутите земной шар и масштабируйте его. Нажмите на дугу или точку, чтобы выбрать маршрут.</p>
+        <p className="page-intro">Вращайте глобус и плавно приближайте карту до улиц и зданий. Нажмите на маршрут или маркер, чтобы выбрать поездку.</p>
       </header>
       {routes.length === 0 ? (
         <section className="map-empty-state">
@@ -330,7 +331,9 @@ function MapPage({ trips, onRequestNavigation }) {
         <>
           <section className="map-frame" aria-label="Интерактивный земной шар маршрутов" data-testid="route-map">
             <Suspense fallback={<p className="globe-loading">Загружаем земной шар…</p>}>
-              <TripGlobe routes={routes} selectedId={selectedRoute.trip.id} onSelect={selectRoute} onHover={setHoveredRoute} />
+              {import.meta.env.VITE_MAPTILER_API_KEY
+                ? <MapTilerGlobe routes={routes} selectedId={selectedRoute.trip.id} onSelect={selectRoute} onHover={setHoveredRoute} />
+                : <TripGlobe routes={routes} selectedId={selectedRoute.trip.id} onSelect={selectRoute} onHover={setHoveredRoute} />}
             </Suspense>
             {hoveredRoute && <p className="globe-route-hint">{hoveredRoute.trip.originCity} — {hoveredRoute.trip.destinationCity} · {formatScheduleDate(hoveredRoute.trip.date)}</p>}
           </section>

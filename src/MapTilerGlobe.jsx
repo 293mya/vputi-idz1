@@ -1,0 +1,136 @@
+import { useEffect, useMemo, useRef } from 'react'
+import * as maptilersdk from '@maptiler/sdk'
+import '@maptiler/sdk/dist/maptiler-sdk.css'
+import { getTransportMapStyle } from './mapUtils.js'
+
+const VEHICLE_SYMBOLS = { plane: '✈', train: '🚆', bus: '🚌' }
+
+function routeFeatures(routes) {
+  return routes.map((route) => ({
+    type: 'Feature',
+    properties: {
+      id: route.trip.id,
+      color: getTransportMapStyle(route.trip.transport).color,
+    },
+    geometry: {
+      type: 'LineString',
+      coordinates: [
+        [route.origin.coordinates[1], route.origin.coordinates[0]],
+        [route.destination.coordinates[1], route.destination.coordinates[0]],
+      ],
+    },
+  }))
+}
+
+function pointFeatures(routes) {
+  return routes.flatMap((route) => {
+    const color = getTransportMapStyle(route.trip.transport).color
+    return [
+      { type: 'Feature', properties: { id: route.trip.id, kind: 'Отправление', name: route.trip.originCity, color }, geometry: { type: 'Point', coordinates: [route.origin.coordinates[1], route.origin.coordinates[0]] } },
+      { type: 'Feature', properties: { id: route.trip.id, kind: 'Прибытие', name: route.trip.destinationCity, color }, geometry: { type: 'Point', coordinates: [route.destination.coordinates[1], route.destination.coordinates[0]] } },
+    ]
+  })
+}
+
+function flyToRoute(map, route) {
+  const [startLat, startLng] = route.origin.coordinates
+  const [endLat, endLng] = route.destination.coordinates
+  map.fitBounds([[startLng, startLat], [endLng, endLat]], {
+    padding: 76,
+    maxZoom: 5.5,
+    duration: 1200,
+    pitch: 42,
+  })
+}
+
+export default function MapTilerGlobe({ routes, selectedId, onSelect, onHover }) {
+  const mapElement = useRef(null)
+  const mapRef = useRef(null)
+  const callbacks = useRef({ onSelect, onHover })
+  callbacks.current = { onSelect, onHover }
+  const routesGeoJson = useMemo(() => ({ type: 'FeatureCollection', features: routeFeatures(routes) }), [routes])
+  const pointsGeoJson = useMemo(() => ({ type: 'FeatureCollection', features: pointFeatures(routes) }), [routes])
+
+  useEffect(() => {
+    if (!mapElement.current || mapRef.current) return undefined
+    maptilersdk.config.apiKey = import.meta.env.VITE_MAPTILER_API_KEY
+    const map = new maptilersdk.Map({
+      container: mapElement.current,
+      style: maptilersdk.MapStyle.STREETS.LIGHT,
+      projection: 'globe',
+      center: [10, 35],
+      zoom: 1.15,
+      pitch: 0,
+      terrain: true,
+      terrainExaggeration: 1.1,
+      navigationControl: false,
+      geolocateControl: false,
+      fullscreenControl: false,
+      attributionControl: true,
+    })
+    mapRef.current = map
+    map.addControl(new maptilersdk.NavigationControl({ visualizePitch: true }), 'top-right')
+
+    map.on('load', () => {
+      map.addSource('trip-routes', { type: 'geojson', data: routesGeoJson })
+      map.addLayer({
+        id: 'trip-routes-glow', type: 'line', source: 'trip-routes',
+        paint: { 'line-color': ['get', 'color'], 'line-width': 8, 'line-opacity': 0.16, 'line-blur': 3 },
+      })
+      map.addLayer({
+        id: 'trip-routes-line', type: 'line', source: 'trip-routes',
+        paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-opacity': 0.96 },
+      })
+      map.addSource('trip-points', { type: 'geojson', data: pointsGeoJson })
+      map.addLayer({
+        id: 'trip-points-halo', type: 'circle', source: 'trip-points',
+        paint: { 'circle-radius': 11, 'circle-color': ['get', 'color'], 'circle-opacity': 0.2, 'circle-blur': 0.35 },
+      })
+      map.addLayer({
+        id: 'trip-points', type: 'circle', source: 'trip-points',
+        paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 },
+      })
+      for (const layer of ['trip-routes-line', 'trip-points']) {
+        map.on('click', layer, (event) => {
+          const id = event.features?.[0]?.properties?.id
+          const route = routes.find(({ trip }) => trip.id === id)
+          if (route) callbacks.current.onSelect(route)
+        })
+        map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer' })
+        map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; callbacks.current.onHover(null) })
+        map.on('mousemove', layer, (event) => {
+          const id = event.features?.[0]?.properties?.id
+          callbacks.current.onHover(routes.find(({ trip }) => trip.id === id) ?? null)
+        })
+      }
+      routes.forEach((route) => {
+        const el = document.createElement('button')
+        el.className = 'maptiler-vehicle'
+        el.type = 'button'
+        el.style.setProperty('--vehicle-color', getTransportMapStyle(route.trip.transport).color)
+        el.textContent = VEHICLE_SYMBOLS[route.trip.transport] ?? VEHICLE_SYMBOLS.plane
+        el.setAttribute('aria-label', `Маршрут: ${route.trip.originCity} — ${route.trip.destinationCity}`)
+        el.addEventListener('click', () => callbacks.current.onSelect(route))
+        new maptilersdk.Marker({ element: el, anchor: 'center' })
+          .setLngLat([(route.origin.coordinates[1] + route.destination.coordinates[1]) / 2, (route.origin.coordinates[0] + route.destination.coordinates[0]) / 2])
+          .addTo(map)
+      })
+    })
+    return () => { map.remove(); mapRef.current = null }
+  }, []) // MapTiler owns its WebGL lifecycle; data updates are handled below.
+
+  useEffect(() => {
+    const map = mapRef.current
+    const source = map?.getSource('trip-routes')
+    if (source) source.setData(routesGeoJson)
+    const pointSource = map?.getSource('trip-points')
+    if (pointSource) pointSource.setData(pointsGeoJson)
+  }, [routesGeoJson, pointsGeoJson])
+
+  useEffect(() => {
+    const route = routes.find(({ trip }) => trip.id === selectedId)
+    if (mapRef.current?.loaded() && route) flyToRoute(mapRef.current, route)
+  }, [routes, selectedId])
+
+  return <div ref={mapElement} className="trip-maptiler" data-testid="maptiler-globe" />
+}

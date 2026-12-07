@@ -306,6 +306,17 @@ button, a, input, label { -webkit-tap-highlight-color: transparent; }
 .trip-globe { width: 100%; min-height: 360px; }
 .trip-globe canvas { display: block; cursor: grab; touch-action: none; }
 .trip-globe canvas:active { cursor: grabbing; }
+.trip-maptiler { width: 100%; min-height: 390px; }
+.trip-maptiler .maplibregl-ctrl-group { overflow: hidden; border: 1px solid rgba(20, 53, 84, 0.14); border-radius: 12px; box-shadow: 0 8px 22px rgba(18, 50, 83, 0.18); }
+.trip-maptiler .maplibregl-ctrl button { width: 34px; height: 34px; }
+.trip-maptiler .maplibregl-ctrl-attrib { padding: 2px 5px; border-radius: 8px 0 0; background: rgba(255, 255, 255, 0.76); color: #51647a; font-size: 9px; }
+.maptiler-vehicle {
+  display: grid; width: 33px; height: 33px; place-items: center; padding: 0;
+  border: 2px solid var(--vehicle-color); border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--vehicle-color) 25%, transparent), 0 6px 16px rgba(18, 44, 75, 0.28);
+  color: #102033; font-size: 16px; line-height: 1; cursor: pointer;
+}
+.maptiler-vehicle:hover, .maptiler-vehicle:focus-visible { outline: 0; transform: scale(1.08); box-shadow: 0 0 0 5px color-mix(in srgb, var(--vehicle-color) 38%, transparent), 0 8px 18px rgba(18, 44, 75, 0.34); }
 .globe-vehicle {
   display: grid;
   width: 34px;
