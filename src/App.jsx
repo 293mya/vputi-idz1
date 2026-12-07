@@ -335,7 +335,13 @@ function MapPage({ trips, onRequestNavigation }) {
                 ? <MapTilerGlobe routes={routes} selectedId={selectedRoute.trip.id} onSelect={selectRoute} onHover={setHoveredRoute} />
                 : <TripGlobe routes={routes} selectedId={selectedRoute.trip.id} onSelect={selectRoute} onHover={setHoveredRoute} />}
             </Suspense>
-            {hoveredRoute && <p className="globe-route-hint">{hoveredRoute.trip.originCity} — {hoveredRoute.trip.destinationCity} · {formatScheduleDate(hoveredRoute.trip.date)}</p>}
+            {hoveredRoute && (
+              <aside className="globe-route-hint" data-testid="route-hover-card" aria-live="polite">
+                <span className="globe-route-hint__transport"><Icon name={TRANSPORTS[hoveredRoute.trip.transport].icon} size={16} />{TRANSPORTS[hoveredRoute.trip.transport].label}</span>
+                <strong>{hoveredRoute.trip.originCity} → {hoveredRoute.trip.destinationCity}</strong>
+                <span>{formatScheduleDate(hoveredRoute.trip.date)} · {hoveredRoute.trip.time || 'Время не указано'}</span>
+              </aside>
+            )}
           </section>
           <section className="map-route-panel" aria-live="polite">
             <div className="map-route-selector" aria-label="Маршруты на карте">

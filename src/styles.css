@@ -357,7 +357,9 @@ button, a, input, label { -webkit-tap-highlight-color: transparent; }
 .globe-destination-pin:hover .globe-destination-pin-shape,
 .globe-destination-pin:focus-visible .globe-destination-pin-shape { outline: 0; background: #ff3548; box-shadow: 0 0 0 4px rgba(255, 113, 126, 0.4), 0 5px 16px rgba(83, 10, 19, 0.62); }
 .globe-loading { display: grid; min-height: 390px; place-items: center; margin: 0; color: #b9c7d5; }
-.globe-route-hint { position: absolute; right: 16px; bottom: 14px; left: 16px; margin: 0; padding: 10px 12px; border: 1px solid rgba(122, 165, 207, 0.38); border-radius: 12px; background: rgba(8, 19, 31, 0.84); color: #edf6ff; font-size: 0.78rem; font-weight: 700; backdrop-filter: blur(8px); }
+.globe-route-hint { position: absolute; right: 16px; bottom: 14px; left: 16px; display: grid; gap: 3px; margin: 0; padding: 11px 12px; border: 1px solid rgba(122, 165, 207, 0.38); border-radius: 12px; background: rgba(8, 19, 31, 0.88); color: #edf6ff; font-size: 0.78rem; backdrop-filter: blur(8px); pointer-events: none; }
+.globe-route-hint strong { font-size: 0.9rem; }
+.globe-route-hint__transport { display: inline-flex; align-items: center; gap: 6px; color: #9dc9ff; font-size: 0.72rem; font-weight: 800; }
 .map-route-panel { display: grid; gap: 14px; margin-top: 18px; }
 .map-route-selector { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 3px; scrollbar-width: thin; }
 .map-route-selector button {

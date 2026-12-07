@@ -120,8 +120,15 @@ export default function MapTilerGlobe({ routes, selectedId, onSelect, onHover })
         el.type = 'button'
         el.style.setProperty('--vehicle-color', getTransportMapStyle(route.trip.transport).color)
         el.textContent = VEHICLE_SYMBOLS[route.trip.transport] ?? VEHICLE_SYMBOLS.plane
-        el.setAttribute('aria-label', `Маршрут: ${route.trip.originCity} — ${route.trip.destinationCity}`)
+        const style = getTransportMapStyle(route.trip.transport)
+        const label = `${style.label}: ${route.trip.originCity} — ${route.trip.destinationCity} · ${route.trip.date} · ${route.trip.time || 'Время не указано'}`
+        el.setAttribute('aria-label', label)
+        el.title = label
         el.addEventListener('click', () => callbacks.current.onSelect(route))
+        el.addEventListener('mouseenter', () => callbacks.current.onHover(route))
+        el.addEventListener('mouseleave', () => callbacks.current.onHover(null))
+        el.addEventListener('focus', () => callbacks.current.onHover(route))
+        el.addEventListener('blur', () => callbacks.current.onHover(null))
         new maptilersdk.Marker({ element: el, anchor: 'center' })
           .setLngLat([(route.origin.coordinates[1] + route.destination.coordinates[1]) / 2, (route.origin.coordinates[0] + route.destination.coordinates[0]) / 2])
           .addTo(map)

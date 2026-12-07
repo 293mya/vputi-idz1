@@ -5,6 +5,11 @@ import { getTransportMapStyle } from './mapUtils.js'
 const EARTH_TEXTURE = 'https://unpkg.com/three-globe/example/img/earth-night.jpg'
 const VEHICLE_SYMBOLS = { plane: '✈', train: '🚆', bus: '🚌' }
 
+function routeLabel(route) {
+  const style = getTransportMapStyle(route.trip.transport)
+  return `${style.label}: ${route.trip.originCity} — ${route.trip.destinationCity} · ${route.trip.date} · ${route.trip.time || 'Время не указано'}`
+}
+
 function midpoint(route) {
   const [startLatitude, startLongitude] = route.origin.coordinates
   const [endLatitude, endLongitude] = route.destination.coordinates
@@ -60,7 +65,7 @@ export default function TripGlobe({ routes, selectedId, onSelect, onHover }) {
         color: style.color,
         symbol: VEHICLE_SYMBOLS[route.trip.transport] ?? VEHICLE_SYMBOLS.plane,
         altitude: route.trip.transport === 'plane' ? 0.3 : 0.17,
-        label: `${style.label}: ${route.trip.originCity} — ${route.trip.destinationCity}`,
+        label: routeLabel(route),
       },
       {
         type: 'destination',
@@ -121,7 +126,7 @@ export default function TripGlobe({ routes, selectedId, onSelect, onHover }) {
         arcDashLength="dash"
         arcDashGap="dashGap"
         arcDashAnimateTime="animateTime"
-        arcLabel={(arc) => `<b>${arc.route.trip.originCity} — ${arc.route.trip.destinationCity}</b><br/>${arc.route.trip.date} · ${arc.route.trip.time || 'Время не указано'}`}
+        arcLabel={(arc) => `<b>${getTransportMapStyle(arc.route.trip.transport).label}</b><br/>${arc.route.trip.originCity} — ${arc.route.trip.destinationCity}<br/>${arc.route.trip.date} · ${arc.route.trip.time || 'Время не указано'}`}
         onArcClick={(arc) => onSelect(arc.route)}
         onArcHover={(arc) => onHover(arc?.route ?? null)}
         pointsData={points}
@@ -132,6 +137,7 @@ export default function TripGlobe({ routes, selectedId, onSelect, onHover }) {
         pointRadius={(point) => point.route.trip.id === selectedRoute.trip.id ? 0.18 : 0.11}
         pointLabel={(point) => `<b>${point.kind}</b><br/>${point.name}`}
         onPointClick={(point) => onSelect(point.route)}
+        onPointHover={(point) => onHover(point?.route ?? null)}
         htmlElementsData={routeOverlays}
         htmlLat="lat"
         htmlLng="lng"
@@ -155,6 +161,8 @@ export default function TripGlobe({ routes, selectedId, onSelect, onHover }) {
           element.addEventListener('click', () => onSelect(overlay.route))
           element.addEventListener('mouseenter', () => onHover(overlay.route))
           element.addEventListener('mouseleave', () => onHover(null))
+          element.addEventListener('focus', () => onHover(overlay.route))
+          element.addEventListener('blur', () => onHover(null))
           return element
         }}
       />}

@@ -32,6 +32,8 @@ test('демовход, распознавание билета и сохран�
   await expect(page.getByTestId('route-map')).toBeVisible()
   await expect(page.getByTestId('route-globe')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Барселона — Лондон' })).toBeVisible()
+  const aircraftMarker = page.getByRole('button', { name: /Воздушный маршрут: Барселона — Лондон/ })
+  await expect(aircraftMarker).toHaveAttribute('title', /Барселона — Лондон · 2026-12-01 · 06:20/)
 })
 
 test('восстанавливает проверенную локальную резервную копию', async ({ page }) => {
