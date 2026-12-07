@@ -70,3 +70,27 @@ test('восстанавливает проверенную локальную �
   await expect(page.getByText('Поездки и PDF восстановлены из резервной копии.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Мадрид — Валенсия' })).toBeVisible()
 })
+
+test('показывает на карте разные маршруты поезда и автобуса', async ({ page }) => {
+  await page.goto('./')
+  await page.getByLabel('Почта').fill('demo@vputi.test')
+  await page.getByLabel('Пароль').fill('Vputi2026!')
+  await page.getByRole('button', { name: 'Войти', exact: true }).click()
+
+  const backup = {
+    format: 'vputi-backup', version: 1, exportedAt: '2026-12-07T00:00:00.000Z',
+    trips: [
+      { id: 'train-map-test', transport: 'train', originCity: 'Мадрид', originPlace: 'Madrid Atocha', destinationCity: 'Валенсия', destinationPlace: 'València Joaquín Sorolla', date: '2026-12-20', time: '09:00', ticket: { name: 'train.pdf', type: 'application/pdf', data: 'JVBERi0xLjQ=' } },
+      { id: 'bus-map-test', transport: 'bus', originCity: 'Барселона', originPlace: 'Estació del Nord', destinationCity: 'Мадрид', destinationPlace: 'Méndez Álvaro', date: '2026-12-21', time: '10:00', ticket: { name: 'bus.pdf', type: 'application/pdf', data: 'JVBERi0xLjQ=' } },
+    ],
+  }
+  await page.getByLabel('Выбрать резервную копию').setInputFiles({ name: 'routes.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) })
+  await page.getByRole('button', { name: 'Восстановить', exact: true }).click()
+  await page.getByRole('button', { name: 'Карта', exact: true }).click()
+
+  await expect(page.getByTestId('route-globe')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Мадрид — Валенсия', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Барселона — Мадрид', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Барселона — Мадрид', exact: true }).click()
+  await expect(page.getByText('Автобус', { exact: true })).toBeVisible()
+})

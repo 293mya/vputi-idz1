@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as maptilersdk from '@maptiler/sdk'
 import '@maptiler/sdk/dist/maptiler-sdk.css'
-import { getTransportMapStyle } from './mapUtils.js'
+import { getRoutePath, getTransportMapStyle } from './mapUtils.js'
 
 const VEHICLE_SYMBOLS = { plane: '✈', train: '🚆', bus: '🚌' }
 
-function routeFeatures(routes) {
+export function createRouteFeatures(routes) {
   return routes.map((route) => ({
     type: 'Feature',
     properties: {
       id: route.trip.id,
+      transport: route.trip.transport,
       color: getTransportMapStyle(route.trip.transport).color,
     },
     geometry: {
       type: 'LineString',
-      coordinates: [
-        [route.origin.coordinates[1], route.origin.coordinates[0]],
-        [route.destination.coordinates[1], route.destination.coordinates[0]],
-      ],
+      // getRoutePath returns [latitude, longitude]; GeoJSON uses [longitude, latitude].
+      // The intermediate points make rail and bus routes visibly follow a gentle curve.
+      coordinates: getRoutePath(route).map(([latitude, longitude]) => [longitude, latitude]),
     },
   }))
 }
@@ -48,7 +48,7 @@ export default function MapTilerGlobe({ routes, selectedId, onSelect, onHover })
   const mapRef = useRef(null)
   const callbacks = useRef({ onSelect, onHover })
   callbacks.current = { onSelect, onHover }
-  const routesGeoJson = useMemo(() => ({ type: 'FeatureCollection', features: routeFeatures(routes) }), [routes])
+  const routesGeoJson = useMemo(() => ({ type: 'FeatureCollection', features: createRouteFeatures(routes) }), [routes])
   const pointsGeoJson = useMemo(() => ({ type: 'FeatureCollection', features: pointFeatures(routes) }), [routes])
 
   useEffect(() => {
@@ -78,8 +78,19 @@ export default function MapTilerGlobe({ routes, selectedId, onSelect, onHover })
         paint: { 'line-color': ['get', 'color'], 'line-width': 8, 'line-opacity': 0.16, 'line-blur': 3 },
       })
       map.addLayer({
-        id: 'trip-routes-line', type: 'line', source: 'trip-routes',
+        id: 'trip-routes-plane', type: 'line', source: 'trip-routes',
+        filter: ['==', ['get', 'transport'], 'plane'],
         paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-opacity': 0.96 },
+      })
+      map.addLayer({
+        id: 'trip-routes-train', type: 'line', source: 'trip-routes',
+        filter: ['==', ['get', 'transport'], 'train'],
+        paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-opacity': 0.96, 'line-dasharray': [1.2, 2] },
+      })
+      map.addLayer({
+        id: 'trip-routes-bus', type: 'line', source: 'trip-routes',
+        filter: ['==', ['get', 'transport'], 'bus'],
+        paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-opacity': 0.96, 'line-dasharray': [3, 2.5] },
       })
       map.addSource('trip-points', { type: 'geojson', data: pointsGeoJson })
       map.addLayer({
@@ -90,7 +101,7 @@ export default function MapTilerGlobe({ routes, selectedId, onSelect, onHover })
         id: 'trip-points', type: 'circle', source: 'trip-points',
         paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 },
       })
-      for (const layer of ['trip-routes-line', 'trip-points']) {
+      for (const layer of ['trip-routes-plane', 'trip-routes-train', 'trip-routes-bus', 'trip-points']) {
         map.on('click', layer, (event) => {
           const id = event.features?.[0]?.properties?.id
           const route = routes.find(({ trip }) => trip.id === id)

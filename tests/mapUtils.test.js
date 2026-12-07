@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getRoutePath, getTransportMapStyle, getTripMapRoute } from '../src/mapUtils.js'
+import { createRouteFeatures } from '../src/MapTilerGlobe.jsx'
 
 describe('данные для карты маршрутов', () => {
   it('использует сохранённые координаты места без приближения', () => {
@@ -44,5 +45,17 @@ describe('данные для карты маршрутов', () => {
     expect(getTransportMapStyle('plane').color).not.toBe(getTransportMapStyle('train').color)
     expect(getTransportMapStyle('train').dashArray).toBe('2 9')
     expect(getTransportMapStyle('bus').dashArray).toBe('10 9')
+  })
+
+  it('передаёт автобус и поезд в MapTiler с отдельными типами и плавной геометрией', () => {
+    const routes = ['train', 'bus'].map((transport) => getTripMapRoute({
+      id: `${transport}-test`, transport, originCity: 'Мадрид', destinationCity: 'Валенсия',
+    }))
+    const features = createRouteFeatures(routes)
+
+    expect(features.map((feature) => feature.properties.transport)).toEqual(['train', 'bus'])
+    expect(features[0].geometry.coordinates).toHaveLength(29)
+    expect(features[0].geometry.coordinates[0]).toEqual([-3.7038, 40.4168])
+    expect(features[1].geometry.coordinates.at(-1)).toEqual([-0.3763, 39.4699])
   })
 })
